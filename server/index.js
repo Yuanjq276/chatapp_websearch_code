@@ -3,6 +3,10 @@ const express = require('express');
 const { MongoClient, ObjectId } = require('mongodb');
 const bcrypt = require('bcryptjs');
 const cors = require('cors');
+const fs = require('fs');
+const path = require('path');
+const os = require('os');
+const { downloadChannelData } = require('./youtube');
 
 const app = express();
 app.use(cors());
@@ -47,7 +51,7 @@ app.get('/api/status', async (req, res) => {
 
 app.post('/api/users', async (req, res) => {
   try {
-    const { username, password, email } = req.body;
+    const { username, password, email, firstName, lastName } = req.body;
     if (!username || !password)
       return res.status(400).json({ error: 'Username and password required' });
     const name = String(username).trim().toLowerCase();
@@ -58,6 +62,8 @@ app.post('/api/users', async (req, res) => {
       username: name,
       password: hashed,
       email: email ? String(email).trim().toLowerCase() : null,
+      firstName: firstName ? String(firstName).trim() : null,
+      lastName: lastName ? String(lastName).trim() : null,
       createdAt: new Date().toISOString(),
     });
     res.json({ ok: true });
@@ -76,7 +82,12 @@ app.post('/api/users/login', async (req, res) => {
     if (!user) return res.status(401).json({ error: 'User not found' });
     const ok = await bcrypt.compare(password, user.password);
     if (!ok) return res.status(401).json({ error: 'Invalid password' });
-    res.json({ ok: true, username: name });
+    res.json({
+      ok: true,
+      username: name,
+      firstName: user.firstName || '',
+      lastName: user.lastName || '',
+    });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -173,6 +184,72 @@ app.post('/api/messages', async (req, res) => {
     res.status(500).json({ error: err.message });
   }
 });
+
+// ── YouTube Channel Download ─────────────────────────────────────────────────
+
+app.post('/api/youtube/download', async (req, res) => {
+  const { url, maxVideos = 10 } = req.body;
+  if (!url) return res.status(400).json({ error: 'url required' });
+  const max = Math.min(Math.max(1, parseInt(maxVideos, 10) || 10), 100);
+  res.setHeader('Content-Type', 'application/x-ndjson');
+  res.setHeader('Transfer-Encoding', 'chunked');
+  res.flushHeaders?.();
+  const send = (obj) => res.write(JSON.stringify(obj) + '\n');
+  try {
+    const data = await downloadChannelData(url, max, (p) => send({ type: 'progress', ...p }));
+    send({ type: 'done', data });
+  } catch (err) {
+    send({ type: 'error', error: err.message });
+  }
+  res.end();
+});
+
+// ── Image Generation (OpenAI DALL-E) ────────────────────────────────────────
+
+app.post('/api/generate-image', async (req, res) => {
+  try {
+    const { prompt, anchorImageBase64, anchorImageMime } = req.body;
+    if (!prompt || typeof prompt !== 'string') return res.status(400).json({ error: 'prompt required' });
+    const apiKey = process.env.REACT_APP_OPENAI_API_KEY || process.env.OPENAI_API_KEY;
+    if (!apiKey) return res.status(500).json({ error: 'OpenAI API key not configured' });
+    const OpenAI = require('openai').default;
+    const openai = new OpenAI({ apiKey });
+    if (anchorImageBase64 && anchorImageMime) {
+      const tmpFile = path.join(os.tmpdir(), `anchor-${Date.now()}.png`);
+      fs.writeFileSync(tmpFile, Buffer.from(anchorImageBase64, 'base64'));
+      let editRes;
+      try {
+        editRes = await openai.images.edit({
+          model: 'dall-e-2',
+          image: fs.createReadStream(tmpFile),
+          prompt: prompt.trim(),
+          n: 1,
+          response_format: 'b64_json',
+          size: '1024x1024',
+        });
+      } finally {
+        try { fs.unlinkSync(tmpFile); } catch (_) {}
+      }
+      const img = editRes.data?.[0];
+      if (!img?.b64_json) throw new Error('No image returned');
+      return res.json({ b64_json: img.b64_json, mimeType: 'image/png' });
+    }
+    const genRes = await openai.images.generate({
+      model: 'dall-e-2',
+      prompt: prompt.trim(),
+      n: 1,
+      response_format: 'b64_json',
+      size: '1024x1024',
+    });
+    const img = genRes.data?.[0];
+    if (!img?.b64_json) throw new Error('No image returned');
+    return res.json({ b64_json: img.b64_json, mimeType: 'image/png' });
+  } catch (err) {
+    res.status(500).json({ error: err.message || 'Image generation failed' });
+  }
+});
+
+// ── Messages ─────────────────────────────────────────────────────────────────
 
 app.get('/api/messages', async (req, res) => {
   try {

@@ -2,7 +2,8 @@
 
 .chat-layout {
   display: flex;
-  height: 100vh;
+  flex: 1;
+  min-height: 0;
   width: 100%;
   overflow: hidden;
 }
@@ -253,6 +254,7 @@
 
 .chat-messages {
   flex: 1;
+  min-height: 200px;
   overflow-y: auto;
   padding: 1.75rem 1.5rem;
   display: flex;
@@ -269,7 +271,8 @@
   border-radius: 2px;
 }
 
-.chat-messages.drag-over {
+.chat-messages.drag-over,
+.chat-main.drag-over {
   outline: 2px dashed rgba(255, 255, 255, 0.3);
   outline-offset: -8px;
 }
@@ -957,6 +960,203 @@
   color: rgba(255, 255, 255, 0.45);
   text-transform: uppercase;
   margin: 0 0 0.6rem 0.5rem;
+}
+
+/* ── Plot metric vs time ─────────────────────────────────────────────────── */
+.plot-metric-vs-time {
+  margin: 1rem 0 0.4rem;
+  padding: 1rem 0.5rem 0.5rem;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 14px;
+  overflow: hidden;
+}
+.plot-metric-vs-time .plot-label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: rgba(255, 255, 255, 0.45);
+  margin: 0 0 0.6rem 0.5rem;
+}
+.plot-metric-vs-time .plot-click-wrap {
+  cursor: pointer;
+}
+.plot-metric-vs-time .plot-enlarge-hint {
+  font-size: 0.75rem;
+  color: rgba(255, 255, 255, 0.4);
+  background: none;
+  border: none;
+  cursor: pointer;
+  margin-top: 0.4rem;
+}
+.plot-metric-vs-time .plot-modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.8);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+}
+.plot-metric-vs-time .plot-modal-content {
+  background: rgba(15, 15, 35, 0.98);
+  border-radius: 16px;
+  padding: 1.5rem;
+  max-width: 95vw;
+  width: 900px;
+  max-height: 95vh;
+  overflow: auto;
+}
+.plot-metric-vs-time .plot-modal-body {
+  min-height: 500px;
+  width: 100%;
+}
+
+.plot-metric-vs-time .plot-modal-header {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1rem;
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+.plot-metric-vs-time .plot-download-btn,
+.plot-metric-vs-time .plot-close-btn {
+  padding: 0.4rem 0.8rem;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 8px;
+  color: #fff;
+  cursor: pointer;
+}
+.plot-metric-vs-time .plot-close-btn {
+  margin-left: auto;
+}
+
+/* ── Play video card ─────────────────────────────────────────────────────── */
+.play-video-card {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin: 1rem 0;
+  padding: 0.75rem 1rem;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 12px;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+.play-video-card:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+.play-video-thumb {
+  position: relative;
+  width: 160px;
+  height: 90px;
+  flex-shrink: 0;
+  border-radius: 8px;
+  overflow: hidden;
+}
+.play-video-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.play-video-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+.play-video-title {
+  font-weight: 600;
+  color: #fff;
+}
+.play-video-hint {
+  font-size: 0.8rem;
+  color: rgba(255, 255, 255, 0.5);
+}
+.play-video-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.4);
+  color: #fff;
+  font-size: 2rem;
+  pointer-events: none;
+}
+.play-video-btn {
+  margin-top: 0.5rem;
+  padding: 0.4rem 0.75rem;
+  background: #ff0000;
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  font-weight: 600;
+  font-size: 0.9rem;
+  cursor: pointer;
+  width: fit-content;
+  transition: background 0.2s;
+}
+.play-video-btn:hover {
+  background: #cc0000;
+}
+
+/* ── Enlargeable image ───────────────────────────────────────────────────── */
+.enlargeable-image-wrap {
+  margin: 1rem 0;
+  cursor: pointer;
+  display: inline-block;
+}
+.enlargeable-image-thumb {
+  max-width: 100%;
+  max-height: 300px;
+  border-radius: 10px;
+  display: block;
+}
+.enlargeable-hint {
+  font-size: 0.75rem;
+  color: rgba(255, 255, 255, 0.4);
+  display: block;
+  margin-top: 0.4rem;
+}
+.enlargeable-modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.85);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+}
+.enlargeable-modal-content {
+  background: rgba(15, 15, 35, 0.98);
+  border-radius: 16px;
+  padding: 1rem;
+  max-width: 95vw;
+  max-height: 95vh;
+}
+.enlargeable-modal-header {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+.enlargeable-download-btn,
+.enlargeable-close-btn {
+  padding: 0.4rem 0.8rem;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 8px;
+  color: #fff;
+  cursor: pointer;
+}
+.enlargeable-modal-img {
+  max-width: 90vw;
+  max-height: 80vh;
+  border-radius: 10px;
+  display: block;
 }
 
 /* ── Empty state ─────────────────────────────────────────────────────────── */
